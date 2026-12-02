@@ -110,7 +110,14 @@ class OnlyKey(interface.Device):
             hid.enumerate(0x1d50, 0x60fc)
 
     def _is_duo(self):
-        return bool(self.caps) and self._defs.CapabilityFlag.DUO in self.caps.get('flags', [])
+        if self.caps:
+            return self._defs.CapabilityFlag.DUO in self.caps.get('flags', [])
+        # Firmware without the capabilities report (3.1.0 and older): the
+        # model letter at the end of the version string - 'p' or 'n' on a DUO,
+        # 'c' (or 'o') on an OnlyKey. Without this a DUO was treated as an
+        # OnlyKey and shown a challenge code with digits it has no buttons for.
+        version = (getattr(self, 'okversion', '') or '').rstrip('\x00').strip()
+        return version[-1:] in ('p', 'n')
 
     def _challenge(self, raw_message, identity):
         """Print the 3-digit code the device wants in challenge-code mode."""
